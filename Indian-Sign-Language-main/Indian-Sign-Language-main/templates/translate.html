@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speech to ISL Translator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/feather-icons/4.29.0/feather.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app bold-theme">
+    <header class="header">
+      <a href="{{ url_for('dashboard') }}" class="logo-link">
+        <span class="logo-icon">✋</span>
+        <span class="logo-text">ISL Translator</span>
+      </a>
+      <nav class="nav">
+        <a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="{{ url_for('translate') }}" class="nav-link active">Translate</a>
+        <a href="#" id="history-button" class="nav-link nav-icon" title="History">
+          <i data-feather="clock"></i>
+        </a>
+        <a href="{{ url_for('about') }}" class="nav-link">About</a>
+        <a href="{{ url_for('logout') }}" class="nav-link">Log out</a>
+        <button type="button" class="theme-toggle" aria-label="Toggle dark mode">
+          <i data-feather="moon"></i>
+          <span class="theme-label">Dark</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <section class="hero">
+        <h1 class="hero-title">Speech to Indian Sign Language</h1>
+        <p class="hero-subtitle">Speak or type — see it in ISL with a 3D avatar</p>
+      </section>
+
+      <section class="quick-phrases">
+        <span class="quick-phrases-label">Try:</span>
+        <div class="quick-phrases-btns">
+          <button type="button" class="btn btn-chip quick-phrase" data-phrase="Hello">Hello</button>
+          <button type="button" class="btn btn-chip quick-phrase" data-phrase="Thank you">Thank you</button>
+          <button type="button" class="btn btn-chip quick-phrase" data-phrase="How are you">How are you</button>
+          <button type="button" class="btn btn-chip quick-phrase" data-phrase="Good morning">Good morning</button>
+        </div>
+      </section>
+
+      <section class="input-card">
+        <div class="input-tabs">
+          <button class="tab-button active" data-tab="voice" type="button">
+            <i data-feather="mic"></i>
+            <span>Voice</span>
+          </button>
+          <button class="tab-button" data-tab="text" type="button">
+            <i data-feather="type"></i>
+            <span>Text</span>
+          </button>
+          <div class="tab-indicator"></div>
+        </div>
+        <div class="input-body">
+          <span id="input-title" class="sr-only">Speech Input</span>
+          <div class="input-actions">
+            <button id="micButton" class="btn btn-primary">
+              <i data-feather="mic"></i>
+              <span>Start Recording</span>
+            </button>
+            <button id="textSubmitButton" class="btn btn-primary" style="display: none;">
+              <i data-feather="send"></i>
+              <span>Translate</span>
+            </button>
+            <button id="clearButton" class="btn btn-ghost">
+              <i data-feather="trash-2"></i>
+              <span>Clear</span>
+            </button>
+          </div>
+          <div class="transcript-wrap">
+            <textarea id="textInput" placeholder="Type your text here..." class="input-area" style="display: none;"></textarea>
+            <textarea id="transcript" readonly placeholder="Speak or type, then tap Translate to see the sign." class="input-area"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="avatar-hero">
+          <h2 class="section-title">Sign language animation</h2>
+          <div class="animation-controls">
+            <div class="animation-controls-row">
+              <label for="speedSlider">Speed <span id="speedValue">1.0x</span></label>
+              <input type="range" id="speedSlider" min="0.1" max="2" step="0.1" value="1.0">
+            </div>
+            <div class="animation-controls-actions">
+              <button type="button" id="playPauseBtn" class="btn btn-ghost btn-icon-text" aria-label="Pause sign animation" title="Pause / Play">
+                <i data-feather="pause"></i>
+                <span>Pause</span>
+              </button>
+              <button type="button" id="fullscreenBtn" class="btn btn-ghost btn-icon-text" aria-label="Full screen avatar" title="Full screen">
+                <i data-feather="maximize-2"></i>
+                <span>Full screen</span>
+              </button>
+            </div>
+          </div>
+          <div class="animation-wrapper" id="animationWrapper">
+            <div id="animationContainer" class="animation-container">
+              <div class="placeholder-animation" id="placeholderAnimation">
+                <i data-feather="video"></i>
+                <p>Type or speak something, then tap Translate to see the sign.</p>
+              </div>
+            </div>
+            <button type="button" id="fullscreenClose" class="fullscreen-close" aria-label="Exit full screen" style="display: none;">
+              <i data-feather="minimize-2"></i>
+              <span>Exit full screen</span>
+            </button>
+          </div>
+          <textarea id="output-text" class="hidden" aria-hidden="true"></textarea>
+        </div>
+        <div class="results-panel">
+          <div class="result-block">
+            <div class="result-block-header">
+              <h2 class="section-title">ISL grammar</h2>
+              <button type="button" id="copyIslBtn" class="btn btn-ghost btn-small" title="Copy ISL text">
+                <i data-feather="copy"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+            <div id="islBox" class="result-box"></div>
+          </div>
+          <div class="result-block">
+            <h2 class="section-title">Processed text</h2>
+            <textarea id="processed-text" readonly placeholder="Processed text will appear here..." class="result-box processed-text"></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="loadingOverlay" class="loading-overlay" aria-hidden="true" style="display: none;">
+      <div class="loading-spinner"></div>
+      <p class="loading-text" id="loadingText">Loading...</p>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="history-panel" class="history-panel">
+      <div class="history-header">
+        <h3>Conversion history</h3>
+        <button id="clearHistoryButton" type="button">Clear all</button>
+        <button id="close-history" class="btn btn-icon" type="button" aria-label="Close">
+          <i data-feather="x"></i>
+        </button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </div>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
